@@ -8,6 +8,7 @@
     hist = log --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(cyan)<%an>%Creset' --abbrev-commit
     history = log --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(cyan)<%an>%Creset' --abbrev-commit --all
     ls = ls-tree HEAD
+    plog = log --pretty=fuller
     # svnlog = svn log --oneline --show-commit
 [push]
     default = simple
@@ -32,3 +33,5 @@
 	smudge = git-lfs smudge -- %f
 	process = git-lfs filter-process
 	required = true
+[url "git@tailf_emu.github.com:tailf-"]
+        insteadOf = https://github.com/tailf-
