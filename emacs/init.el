@@ -1,3 +1,5 @@
+;; -*- lexical-binding: t -*-
+
 ;; Add MELPA
 (require 'package)
 (add-to-list 'package-archives '("melpa" . "https://melpa.org/packages/") t)
@@ -13,16 +15,12 @@
 (setq custom-file (locate-user-emacs-file "custom-vars.el"))
 (load custom-file 'noerror 'nomessage)
 
-;; Enable use-package
-;; (unless (package-installed-p 'use-package)
-;;   (package-install 'use-package))
-
-;; (require 'use-package)
-
 ;; === TB CUSTOMIZATION START ===
 
 ;; Style it
 ;; (setq initial-frame-alist '((width . 180) (height . 64)))
+
+(setenv "MACOSX_DEPLOYMENT_TARGET" "27.0")
 
 (use-package modus-themes
   :ensure t
@@ -96,6 +94,7 @@ apps are not started from a shell."
 
 ;; Ignore some file extensions when completing file names
 (push ".d" completion-ignored-extensions)
+(push ".fxs" completion-ignored-extensions)
 
 ;; Be quiet - flash the mode-line instead
 (defun tb-mode-line-visual-bell--flash ()
@@ -365,34 +364,68 @@ apps are not started from a shell."
   :config
   (diredfl-global-mode 1))
 
-(use-package dired-subtree
-  :ensure t
-  :config
-  (bind-keys :map dired-mode-map
-             ("i" . dired-subtree-insert)
-             (";" . dired-subtree-remove)))
-
 ;; ############################################################################
-(use-package copilot
-  :ensure t
-  :vc (:url "https://github.com/copilot-emacs/copilot.el"
-            :rev :newest
-            :branch "main"))
-
-(use-package copilot-chat
-  :ensure t
-  :init
-  (setq copilot-chat-frontend 'markdown))
-
-;; ############################################################################
-;; (use-package org-roam
+;; (use-package dired-subtree
 ;;   :ensure t
-;;   :bind (("C-c n l" . org-roam-buffer-toggle)
-;;          ("C-c n f" . org-roam-node-find)
-;;          ("C-c n i" . org-roam-node-insert)
-;;          :map org-mode-map
-;;          ("C-M-i" . completion-at-point))
 ;;   :config
-;;   (setq org-roam-directory "~/dev/ext/org-roam")
-;;   (setq org-roam-completion-everywhere t)
-;;   (org-roam-db-autosync-enable))
+;;   (bind-keys :map dired-mode-map
+;;              ("i" . dired-subtree-insert)
+;;              (";" . dired-subtree-remove)))
+
+;; ############################################################################
+(use-package gptel
+  :ensure t
+  :bind (:map global-map
+              ("C-c g" . gptel)
+              ("C-c f" . gptel-add)
+              ("C-c r" . gptel-remove-all)
+              ("C-c d" . gptel-rewrite)
+              ("C-c m" . gptel-menu))
+  ;; Always start gptel-mode for my chats
+  :bind (:map gptel-mode-map
+              ("C-c C-c" . gptel-send)
+              ("C-c c" . gptel-context-confirm))
+  :config
+  ;; Default model
+  (setq gptel-model 'claude-opus-4.8)
+  ;; curl is nice :)
+  (setq gptel-use-curl t)
+  ;; Default to copilot
+  (setq gptel-backend (gptel-make-gh-copilot "Copilot")))
+
+(use-package gptel-agent
+  :ensure t
+  :defer nil
+  :after gptel
+  :bind (:map global-map
+              ("C-c C-t" . gptel-agent))
+  :config
+  (let ((w (getenv "W")))
+    (if (stringp w)
+        (let ((wgh (concat w "/.github")))
+          (add-to-list 'gptel-agent-dirs (concat wgh "/agents"))
+          (add-to-list 'gptel-agent-dirs (concat wgh "/instructions"))
+          (add-to-list 'gptel-agent-skill-dirs (concat wgh "/skills"))
+          )))
+  (add-to-list 'gptel-agent-skill-dirs "~/dev/tailf-agent-toolkit/skills" t))
+
+(use-package gptel-commit
+  :ensure t)
+
+(require 'gptel-integrations)
+
+(use-package mcp
+  :ensure t
+  :after gptel
+  :config
+  (setq mcp-hub-servers
+        '(("atlassian-mcp"
+           :command "npx"
+           :args ("-y"
+                  "mcp-remote@latest"
+                  "https://mcp.atlassian.com/v1/mcp")))))
+
+(with-eval-after-load 'mcp
+  (require 'mcp-hub)
+  (gptel-mcp-connect)
+  (add-hook 'gptel-mode-hook #'gptel-mcp--activate-tools))
