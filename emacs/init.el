@@ -386,12 +386,18 @@ apps are not started from a shell."
               ("C-c C-c" . gptel-send)
               ("C-c c" . gptel-context-confirm))
   :config
-  ;; Default model
-  (setq gptel-model 'claude-opus-4.8)
-  ;; curl is nice :)
-  (setq gptel-use-curl t)
-  ;; Default to copilot
-  (setq gptel-backend (gptel-make-gh-copilot "Copilot")))
+  ;; ;; Default model
+  ;; (setq gptel-model 'claude-opus-4.8)
+  ;; ;; curl is nice :)
+  ;; (setq gptel-use-curl t)
+  ;; ;; Default to copilot
+  ;; (setq gptel-backend (gptel-make-gh-copilot "Copilot")))
+
+;; 1. Instantiate the OpenAI OAuth backend
+  (setq gptel-backend
+        (gptel-make-openai-oauth "OpenAI-OAuth"
+          :models '("gpt-4o" "gpt-4o-mini" "o1" "o3-mini" "gpt-6.1-sol")))
+  (setq gptel-model 'gpt-6.1-sol))
 
 (use-package gptel-agent
   :ensure t
@@ -407,7 +413,9 @@ apps are not started from a shell."
           (add-to-list 'gptel-agent-dirs (concat wgh "/instructions"))
           (add-to-list 'gptel-agent-skill-dirs (concat wgh "/skills"))
           )))
-  (add-to-list 'gptel-agent-skill-dirs "~/dev/tailf-agent-toolkit/skills" t))
+  (add-to-list 'gptel-agent-skill-dirs
+               "~/dev/tailf-agent-toolkit/skills" t)
+  (gptel-agent-update))
 
 (use-package gptel-commit
   :ensure t)
