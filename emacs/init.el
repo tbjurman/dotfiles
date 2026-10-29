@@ -140,6 +140,54 @@ apps are not started from a shell."
   (display-fill-column-indicator-mode))
 (add-hook 'prog-mode-hook 'tb-prog-mode-hook)
 
+
+;; ############################################################################
+;; Manual C/C++ formatting with Uncrustify.
+;; Enabled only when W identifies the product checkout.
+(let ((w (getenv "W")))
+  (when (and w (not (string-empty-p w)))
+    (defvar tb-uncrustify-config-file nil
+      "Path to the product's Uncrustify configuration.")
+
+    (setq tb-uncrustify-config-file
+          (expand-file-name "support/cfmt/uncrustify.cfg" w))
+
+    (use-package reformatter
+      :ensure t
+      :demand t
+      :config
+      (defun tb-uncrustify-args ()
+        "Build Uncrustify arguments for the current buffer."
+        (unless (file-readable-p tb-uncrustify-config-file)
+          (user-error "Cannot read Uncrustify configuration: %s"
+                      tb-uncrustify-config-file))
+        (list "-q"
+              "-c" tb-uncrustify-config-file
+              "-l" (if (derived-mode-p 'c++-mode)
+                       "CPP"
+                     "C")))
+
+      (reformatter-define tb-uncrustify
+        :program "uncrustify"
+        :args (tb-uncrustify-args))
+
+      (defun tb-uncrustify-dwim ()
+        "Format the active region, or the whole buffer otherwise."
+        (interactive)
+        (unless (executable-find "uncrustify")
+          (user-error "Cannot find uncrustify on exec-path"))
+        (if (use-region-p)
+            (tb-uncrustify-region (region-beginning) (region-end))
+          (tb-uncrustify-buffer)))
+
+      (defun tb-uncrustify-keybindings ()
+        "Install buffer-local Uncrustify bindings."
+        (local-set-key (kbd "C-c C-r") #'tb-uncrustify-dwim))
+
+      (dolist (hook '(c-mode-hook
+                      c++-mode-hook))
+        (add-hook hook #'tb-uncrustify-keybindings)))))
+
 ;; Revert buffer
 (defun tb-revert-buffer ()
   (interactive)
