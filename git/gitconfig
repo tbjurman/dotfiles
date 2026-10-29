@@ -9,7 +9,8 @@
     history = log --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(cyan)<%an>%Creset' --abbrev-commit --all
     ls = ls-tree HEAD
     plog = log --pretty=fuller
-    # svnlog = svn log --oneline --show-commit
+    where = "!echo \"$(git rev-parse --abbrev-ref HEAD) -> $(git rev-parse --abbrev-ref @{upstream} 2>/dev/null || echo 'no upstream')\""
+
 [push]
     default = simple
 [core]
