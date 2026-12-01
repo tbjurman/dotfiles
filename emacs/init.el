@@ -134,7 +134,8 @@ apps are not started from a shell."
 
 ;; Whitespace for programming modes
 (defun tb-prog-mode-hook ()
-  (setq whitespace-style '(face trailing tabs lines-tail empty))
+  (setq whitespace-style '(face trailing tabs spaces lines-tail empty
+                                missing-newline-at-eof))
   (whitespace-mode)
 ;;  (which-function-mode) ;; Makes vc-diff hang with emacsclient
   (show-paren-mode)
@@ -355,7 +356,8 @@ apps are not started from a shell."
 
 ;; ############################################################################
 (use-package uml-mode
-  :ensure t)
+  :ensure t
+  :defer t)
 
 ;; ############################################################################
 (use-package diredfl
